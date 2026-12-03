@@ -1,4 +1,4 @@
-SqueezeMark 2.2.0 for Lightroom Classic on macOS
+SqueezeMark 2.2.1 for Lightroom Classic on macOS
 
 Installation and updates
 1. Unzip AnamorphicDesqueeze.lrplugin and move it to a permanent folder.
@@ -22,6 +22,8 @@ Selection and preview
 2. Choose Library → Plug-in Extras → Open SqueezeMark…
 3. Choose the lens brand and model. Source opens the reference for that
    preset. You can also enter a factor and select the sensor axis manually.
+   The axis follows the sensor at capture, before Lightroom rotates the image.
+   Choose horizontal for a standard anamorphic lens turned with the camera.
    Use Save custom preset to name and reuse your own settings.
 4. Choose Before / After to preview the geometry using a JPEG Lightroom
    renders locally from the selected photo and its edits. If Lightroom

@@ -8,7 +8,7 @@ Desqueeze anamorphic RAW photos in **Lightroom Classic on macOS**. Edit an exist
 
 ## Installation
 
-1. [Download SqueezeMark 2.2.0](SqueezeMark-2.2.0.zip) and unzip it.
+1. [Download SqueezeMark 2.2.1](SqueezeMark-2.2.1.zip) and unzip it.
 2. Install ExifTool. On a Mac with Homebrew, run `brew install exiftool`. [ExifTool](https://exiftool.org/)
 3. Move `AnamorphicDesqueeze.lrplugin` to a permanent folder. In Lightroom Classic choose **File → Plug-in Manager → Add** and select that folder. To update an existing installation, replace its plug-in folder and restart Lightroom Classic so it loads the translations.
 
@@ -35,6 +35,8 @@ SqueezeMark writes the factor before importing. The corrected DNG appears in the
 Under **Lens**, choose a brand and model. SqueezeMark fills in the nominal factor, and **Source** opens the preset reference. [Full lens catalog with sources](LENSES.md)
 
 **Before / After** previews the geometry for the selected image. You can enter a custom factor and sensor axis, then save them as a preset.
+
+The axis follows the sensor at capture, before Lightroom rotates the image. If you turn the camera and a standard anamorphic lens together to shoot in portrait orientation, choose **Horizontal on the sensor**.
 
 **Open SqueezeMark Palette** opens a floating window with actions for the current selection. The **ⓘ Info** button in the main dialog opens the developer links, GitHub Sponsors, lens catalog and local guide.
 

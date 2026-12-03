@@ -1,4 +1,4 @@
-SqueezeMark 2.2.0 für Lightroom Classic (macOS)
+SqueezeMark 2.2.1 für Lightroom Classic (macOS)
 
 Installation und Update
 1. AnamorphicDesqueeze.lrplugin entpacken und dauerhaft ablegen.
@@ -20,6 +20,9 @@ Auswahl und Vorschau
 2. Bibliothek → Plug-in-Extras → SqueezeMark öffnen … wählen.
 3. Marke und Objektiv wählen. „Quelle“ öffnet den Beleg zum Faktor.
    Faktor und Sensorachse lassen sich auch von Hand einstellen.
+   Die Achse bezieht sich auf den Sensor vor der Drehung in Lightroom.
+   Bei einem normalen Anamorphoten, den du mit der Kamera ins Hochformat
+   drehst, bleibt die Achse horizontal auf dem Sensor.
    Eigene Presets lassen sich mit einem Namen speichern und löschen.
    Die Schaubilder der gängigen Faktoren zeigen die optische Korrektur.
 4. Über Vorher / Nachher ein Bild aus der Auswahl ansehen. Die Vorschau

@@ -132,7 +132,7 @@ function M.ask(exifTool, selected, active)
             if not preset then return end
             applyingPreset = true
             props.factor = Locale.formatDecimal(preset.factor)
-            props.axis = preset.axis or "horizontal"
+            if preset.axis then props.axis = preset.axis end
             applyingPreset = false
             refreshSketch()
         end)
@@ -143,7 +143,13 @@ function M.ask(exifTool, selected, active)
             end
         end
         props:addObserver("factor", markManual)
-        props:addObserver("axis", markManual)
+        props:addObserver("axis", function()
+            if lenses[props.preset] then
+                refreshSketch()
+            else
+                markManual()
+            end
+        end)
 
         local contents = f:column {
             bind_to_object = props,

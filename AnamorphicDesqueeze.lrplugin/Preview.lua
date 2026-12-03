@@ -11,7 +11,10 @@ local Locale = require "Locale"
 
 local M = {}
 local boxWidth, boxHeight = 330, 210
-local sideways = { BC = true, CB = true, DA = true, AD = true }
+local swapsAxes = {
+    AB = false, BA = false, CD = false, DC = false,
+    BC = true, CB = true, DA = true, AD = true,
+}
 
 local function renderedJpeg(photo, directory)
     local session = LrExportSession {
@@ -79,9 +82,11 @@ function M.show(exifTool, photo, settings)
         if photo:getRawMetadata("fileFormat") == "DNG" then
             info = DngMetadata.read(exifTool, original, log)
         end
-        local orientation = photo:getRawMetadata("orientation")
-        local turn = sideways[orientation] or
-            (not orientation and info.orientation and info.orientation >= 5 and info.orientation <= 8)
+        local develop = photo:getDevelopSettings()
+        local turn = develop and swapsAxes[develop.orientation]
+        if turn == nil then
+            turn = info.orientation and info.orientation >= 5 and info.orientation <= 8
+        end
         local base = settings.unscaledPreview and 1 or DngMetadata.ratio(info.scale)
         local correction = DngMetadata.ratio(settings.target) / base
         local multiplier = turn and 1 / correction or correction
