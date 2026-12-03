@@ -36,6 +36,7 @@ function M.show()
                         LrShell.openFilesInApp({ path }, "/System/Applications/TextEdit.app")
                     end,
                 },
+                webButton(f, "Objektivkatalog", "https://github.com/andreasboehlerstudio/SqueezeMark/blob/main/LENSES.md"),
                 webButton(f, "ExifTool", "https://exiftool.org/"),
                 webButton(f, "Adobe-Kameraliste", "https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/camera-raw-plug-supported-cameras.html"),
             },

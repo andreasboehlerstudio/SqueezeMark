@@ -8,5 +8,5 @@ return {
         { title = "SqueezeMark rückgängig …", file = "Undo.lua" },
         { title = "SqueezeMark-Palette öffnen", file = "Palette.lua" },
     },
-    VERSION = { major = 2, minor = 0, revision = 1, build = 4 },
+    VERSION = { major = 2, minor = 1, revision = 0, build = 5 },
 }

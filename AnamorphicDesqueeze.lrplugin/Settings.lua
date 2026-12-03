@@ -2,6 +2,7 @@ local LrBinding = import "LrBinding"
 local LrDialogs = import "LrDialogs"
 local LrFileUtils = import "LrFileUtils"
 local LrFunctionContext = import "LrFunctionContext"
+local LrHttp = import "LrHttp"
 local LrPathUtils = import "LrPathUtils"
 local LrPrefs = import "LrPrefs"
 local LrTasks = import "LrTasks"
@@ -9,17 +10,9 @@ local LrView = import "LrView"
 local DngMetadata = require "DngMetadata"
 local Preview = require "Preview"
 local About = require "About"
+local lenses = require "LensCatalog"
 
 local M = {}
-local lenses = {
-    { name = "Laowa Nanomorph 1,5×", factor = "1.5" },
-    { name = "Laowa Proteus 2×", factor = "2" },
-    { name = "Sirui Astra 1,33×", factor = "1.33" },
-    { name = "Sirui IronStar 1,5×", factor = "1.5" },
-    { name = "Sirui Saturn 1,6×", factor = "1.6" },
-    { name = "Sirui Venus 135 mm 1,8×", factor = "1.8" },
-}
-
 local function normalize(value)
     local entered = tostring(value):match("^%s*(.-)%s*$"):gsub(",", ".")
     local factor = entered:match("^%d+%.?%d*$") and tonumber(entered)
@@ -72,24 +65,54 @@ function M.ask(exifTool, selected, active)
         props.factor = prefs.lastFactor or "1,5"
         props.axis = prefs.lastAxis == "vertical" and "vertical" or "horizontal"
         props.preset = "manual"
+        props.brand = "none"
+        props.hasSource = false
+        props.lensDetails = ""
         props.mode = "inPlace"
         props.photo = props.photo or photoItems[1].value
         props.presetName = ""
         props.unscaledPreview = false
 
+        local brandItems = {
+            { title = "Marke wählen", value = "none" },
+            { title = "Eigene Presets", value = "custom" },
+        }
+        local seenBrands = {}
+        for _, lens in ipairs(lenses) do
+            if not seenBrands[lens.brand] then
+                brandItems[#brandItems + 1] = { title = lens.brand, value = lens.brand }
+                seenBrands[lens.brand] = true
+            end
+        end
+        if seenBrands[prefs.lastLensBrand] or prefs.lastLensBrand == "custom" then
+            props.brand = prefs.lastLensBrand
+        end
+
         local function updatePresets()
             local items = { { title = "Manuell", value = "manual" } }
-            for index, lens in ipairs(lenses) do
-                items[#items + 1] = { title = lens.name, value = index }
-            end
-            local names = {}
-            for name in pairs(custom) do names[#names + 1] = name end
-            table.sort(names)
-            for _, name in ipairs(names) do
-                items[#items + 1] = { title = name .. " (eigenes Preset)", value = "user:" .. name }
+            if props.brand == "custom" then
+                local names = {}
+                for name in pairs(custom) do names[#names + 1] = name end
+                table.sort(names)
+                for _, name in ipairs(names) do
+                    items[#items + 1] = { title = name, value = "user:" .. name }
+                end
+            else
+                for index, lens in ipairs(lenses) do
+                    if lens.brand == props.brand then
+                        items[#items + 1] = {
+                            title = lens.model .. " · " .. lens.factor:gsub("%.", ",") .. "×",
+                            value = index,
+                        }
+                    end
+                end
             end
             props.presetItems = items
         end
+        props:addObserver("brand", function()
+            props.preset = "manual"
+            updatePresets()
+        end)
         updatePresets()
 
         local function refreshSketch()
@@ -101,7 +124,10 @@ function M.ask(exifTool, selected, active)
 
         local applyingPreset = false
         props:addObserver("preset", function(_, _, key)
-            local preset = lenses[key] or (type(key) == "string" and custom[key:match("^user:(.+)$")])
+            local lens = lenses[key]
+            props.hasSource = lens ~= nil
+            props.lensDetails = lens and lens.details or ""
+            local preset = lens or (type(key) == "string" and custom[key:match("^user:(.+)$")])
             if not preset then return end
             applyingPreset = true
             props.factor = preset.factor:gsub("%.", ",")
@@ -137,8 +163,18 @@ function M.ask(exifTool, selected, active)
             f:row {
                 spacing = f:control_spacing(),
                 f:static_text { title = "Objektiv" },
-                f:popup_menu { value = LrView.bind("preset"), items = LrView.bind("presetItems") },
+                f:popup_menu { value = LrView.bind("brand"), items = brandItems, width_in_chars = 20 },
+                f:popup_menu { value = LrView.bind("preset"), items = LrView.bind("presetItems"), width_in_chars = 34 },
+                f:push_button {
+                    title = "Quelle",
+                    enabled = LrView.bind("hasSource"),
+                    action = function()
+                        local lens = lenses[props.preset]
+                        if lens then LrHttp.openUrlInBrowser(lens.source) end
+                    end,
+                },
             },
+            f:static_text { title = LrView.bind("lensDetails"), width_in_chars = 76 },
             f:row {
                 spacing = f:control_spacing(),
                 f:static_text { title = "Faktor" },
@@ -167,6 +203,7 @@ function M.ask(exifTool, selected, active)
                         end
                         custom[name] = { factor = factor, axis = props.axis }
                         persistPresets(prefs, custom)
+                        props.brand = "custom"
                         updatePresets()
                         props.preset = "user:" .. name
                     end,
@@ -222,6 +259,7 @@ function M.ask(exifTool, selected, active)
                 if action == "ok" then
                     prefs.lastFactor = factor:gsub("%.", ",")
                     prefs.lastAxis = props.axis
+                    prefs.lastLensBrand = props.brand
                     return settings
                 end
                 local ok, issue = LrTasks.pcall(function()

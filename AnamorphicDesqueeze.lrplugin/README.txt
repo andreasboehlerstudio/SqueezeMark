@@ -1,4 +1,4 @@
-SqueezeMark 2.0.1 für Lightroom Classic (macOS)
+SqueezeMark 2.1.0 für Lightroom Classic (macOS)
 
 Installation und Update
 1. AnamorphicDesqueeze.lrplugin entpacken und dauerhaft ablegen.
@@ -16,7 +16,8 @@ Auswahl und Vorschau
    Katalogänderungen über Metadaten → Metadaten in Datei speichern ablegen,
    damit sie beim anschließenden Einlesen erhalten bleiben.
 2. Bibliothek → Zusatzmoduloptionen → SqueezeMark öffnen … wählen.
-3. Objektiv wählen oder Faktor und Sensorachse von Hand einstellen.
+3. Marke und Objektiv wählen. „Quelle“ öffnet den Beleg zum Faktor.
+   Faktor und Sensorachse lassen sich auch von Hand einstellen.
    Eigene Presets lassen sich mit einem Namen speichern und löschen.
    Die Schaubilder der gängigen Faktoren zeigen die optische Korrektur.
 4. Über Vorher / Nachher ein Bild aus der Auswahl ansehen. Die Vorschau
@@ -29,7 +30,8 @@ Auswahl und Vorschau
 
 Entwickler und Unterstützung
 Der Info-Button im Hauptdialog öffnet das Entwicklerprofil, GitHub Sponsors,
-die lokale Anleitung und Links zu ExifTool und zur Adobe-Kameraliste.
+den Objektivkatalog, die lokale Anleitung, ExifTool und die Adobe-Kameraliste.
+https://github.com/andreasboehlerstudio/SqueezeMark/blob/main/LENSES.md
 https://github.com/sponsors/andreasboehlerstudio
 
 Schwebende Palette und Tastenkürzel
