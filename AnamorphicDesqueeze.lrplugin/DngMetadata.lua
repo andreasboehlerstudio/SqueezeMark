@@ -61,14 +61,14 @@ function M.read(exifTool, path, log)
         M.quote(path) .. " >" .. M.quote(log) .. " 2>/dev/null")
     local text = M.readText(log)
     if status ~= 0 or text:match("\nFileType[ \t]*:[ \t]*([^\r\n]+)") ~= "DNG" then
-        error("ExifTool konnte das DNG nicht zuverlässig lesen.", 0)
+        error(LOC "$$$/SqueezeMark/DngMetadata/ReadError=ExifTool could not reliably read the DNG.", 0)
     end
     local scale = "absent"
     for line in text:gmatch("[^\n]+") do
         if line:match("%) DefaultScale =") then
             local value = line:match("%((%d+/%d+ %d+/%d+)%)%s*$")
             if not rationalPair(value) or (scale ~= "absent" and not sameScale(scale, value)) then
-                error("Die DNG-Datei enthält uneindeutige oder ungültige Skalierungswerte.", 0)
+                error(LOC "$$$/SqueezeMark/DngMetadata/InvalidScale=The DNG contains ambiguous or invalid scale values.", 0)
             end
             scale = value
         end
@@ -88,10 +88,10 @@ function M.adjust(exifTool, source, output, log, target, undo)
         if not old.previous and not old.applied then return "noHistory" end
         if (old.previous ~= "absent" and not rationalPair(old.previous)) or
             not rationalPair(old.applied) then
-            error("Die gespeicherten Rückgängig-Daten sind unvollständig.", 0)
+            error(LOC "$$$/SqueezeMark/DngMetadata/IncompleteUndo=The saved undo data is incomplete.", 0)
         end
         if not sameScale(old.scale, old.applied) then
-            error("Der Faktor wurde seither außerhalb von SqueezeMark geändert. Die Datei wurde übersprungen.", 0)
+            error(LOC "$$$/SqueezeMark/DngMetadata/UndoConflict=The factor has since changed outside SqueezeMark. The file was skipped.", 0)
         end
         target = old.previous
     elseif sameScale(old.scale, target) then
@@ -113,12 +113,12 @@ function M.adjust(exifTool, source, output, log, target, undo)
         status = LrTasks.execute(command(exifTool) .. " -m " .. args)
     end
     if status ~= 0 or LrFileUtils.exists(output) ~= "file" then
-        error("ExifTool konnte das DNG nicht schreiben. " .. M.readText(log), 0)
+        error(LOC "$$$/SqueezeMark/DngMetadata/WriteError=ExifTool could not write the DNG." .. " " .. M.readText(log), 0)
     end
 
     local written = M.read(exifTool, output, log)
     if not sameScale(written.scale, target) or written.previous ~= previous or written.applied ~= applied then
-        error("SqueezeMark konnte die neuen Metadaten nicht verifizieren.", 0)
+        error(LOC "$$$/SqueezeMark/DngMetadata/VerifyError=SqueezeMark could not verify the new metadata.", 0)
     end
     return "processed"
 end

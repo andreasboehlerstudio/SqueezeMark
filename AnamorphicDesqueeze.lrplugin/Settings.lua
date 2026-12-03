@@ -9,6 +9,7 @@ local LrTasks = import "LrTasks"
 local LrView = import "LrView"
 local DngMetadata = require "DngMetadata"
 local Preview = require "Preview"
+local Locale = require "Locale"
 local About = require "About"
 local lenses = require "LensCatalog"
 
@@ -58,11 +59,11 @@ function M.ask(exifTool, selected, active)
             end
         end
         if not photoItems[1] then
-            LrDialogs.message("Keine RAW-Dateien ausgewählt", "Markiere eine DNG-Datei oder ein Kamera-RAW.", "info")
+            LrDialogs.message(LOC "$$$/SqueezeMark/Settings/NoRaws=No RAW files selected", LOC "$$$/SqueezeMark/Settings/SelectRaw=Select a DNG or a camera RAW file.", "info")
             return nil
         end
 
-        props.factor = prefs.lastFactor or "1,5"
+        props.factor = Locale.formatDecimal(normalize(prefs.lastFactor) or "1.5")
         props.axis = prefs.lastAxis == "vertical" and "vertical" or "horizontal"
         props.preset = "manual"
         props.brand = "none"
@@ -74,13 +75,13 @@ function M.ask(exifTool, selected, active)
         props.unscaledPreview = false
 
         local brandItems = {
-            { title = "Marke wählen", value = "none" },
-            { title = "Eigene Presets", value = "custom" },
+            { title = LOC "$$$/SqueezeMark/Settings/Brand=Choose brand", value = "none" },
+            { title = LOC "$$$/SqueezeMark/Settings/CustomPresets=Custom presets", value = "custom" },
         }
         local seenBrands = {}
         for _, lens in ipairs(lenses) do
             if not seenBrands[lens.brand] then
-                brandItems[#brandItems + 1] = { title = lens.brand, value = lens.brand }
+                brandItems[#brandItems + 1] = { title = lens.brandLabel, value = lens.brand }
                 seenBrands[lens.brand] = true
             end
         end
@@ -89,7 +90,7 @@ function M.ask(exifTool, selected, active)
         end
 
         local function updatePresets()
-            local items = { { title = "Manuell", value = "manual" } }
+            local items = { { title = LOC "$$$/SqueezeMark/Settings/Manual=Manual", value = "manual" } }
             if props.brand == "custom" then
                 local names = {}
                 for name in pairs(custom) do names[#names + 1] = name end
@@ -101,7 +102,7 @@ function M.ask(exifTool, selected, active)
                 for index, lens in ipairs(lenses) do
                     if lens.brand == props.brand then
                         items[#items + 1] = {
-                            title = lens.model .. " · " .. lens.factor:gsub("%.", ",") .. "×",
+                            title = lens.model .. " · " .. Locale.formatDecimal(lens.factor) .. "×",
                             value = index,
                         }
                     end
@@ -130,7 +131,7 @@ function M.ask(exifTool, selected, active)
             local preset = lens or (type(key) == "string" and custom[key:match("^user:(.+)$")])
             if not preset then return end
             applyingPreset = true
-            props.factor = preset.factor:gsub("%.", ",")
+            props.factor = Locale.formatDecimal(preset.factor)
             props.axis = preset.axis or "horizontal"
             applyingPreset = false
             refreshSketch()
@@ -156,17 +157,17 @@ function M.ask(exifTool, selected, active)
             f:row {
                 fill_horizontal = 1,
                 spacing = f:control_spacing(),
-                f:static_text { title = string.format("%d DNG · %d weitere Kamera-RAWs ausgewählt", dngCount, rawCount) },
+                f:static_text { title = string.format(LOC "$$$/SqueezeMark/Settings/Selection=Selected · %d DNG · %d other camera RAWs", dngCount, rawCount) },
                 f:spacer { fill_horizontal = 1 },
                 f:push_button { title = "ⓘ Info", action = About.show },
             },
             f:row {
                 spacing = f:control_spacing(),
-                f:static_text { title = "Objektiv" },
+                f:static_text { title = LOC "$$$/SqueezeMark/Settings/Lens=Lens" },
                 f:popup_menu { value = LrView.bind("brand"), items = brandItems, width_in_chars = 20 },
                 f:popup_menu { value = LrView.bind("preset"), items = LrView.bind("presetItems"), width_in_chars = 34 },
                 f:push_button {
-                    title = "Quelle",
+                    title = LOC "$$$/SqueezeMark/Settings/Source=Source",
                     enabled = LrView.bind("hasSource"),
                     action = function()
                         local lens = lenses[props.preset]
@@ -177,28 +178,28 @@ function M.ask(exifTool, selected, active)
             f:static_text { title = LrView.bind("lensDetails"), width_in_chars = 76 },
             f:row {
                 spacing = f:control_spacing(),
-                f:static_text { title = "Faktor" },
+                f:static_text { title = LOC "$$$/SqueezeMark/Settings/Factor=Factor" },
                 f:edit_field { value = LrView.bind("factor"), width_in_chars = 8 },
                 f:popup_menu {
                     value = LrView.bind("axis"),
                     items = {
-                        { title = "Horizontal auf dem Sensor", value = "horizontal" },
-                        { title = "Vertikal auf dem Sensor", value = "vertical" },
+                        { title = LOC "$$$/SqueezeMark/Settings/Horizontal=Horizontal on the sensor", value = "horizontal" },
+                        { title = LOC "$$$/SqueezeMark/Settings/Vertical=Vertical on the sensor", value = "vertical" },
                     },
                 },
                 f:picture { value = LrView.bind("sketch"), width = 112, height = 48 },
             },
             f:row {
                 spacing = f:control_spacing(),
-                f:static_text { title = "Preset-Name" },
+                f:static_text { title = LOC "$$$/SqueezeMark/Settings/PresetName=Preset name" },
                 f:edit_field { value = LrView.bind("presetName"), width_in_chars = 20 },
                 f:push_button {
-                    title = "Eigenes Preset speichern",
+                    title = LOC "$$$/SqueezeMark/Settings/SavePreset=Save custom preset",
                     action = function()
                         local name = tostring(props.presetName or ""):match("^%s*(.-)%s*$")
                         local factor = normalize(props.factor)
                         if name == "" or #name > 80 or name:find("%c") or not factor then
-                            LrDialogs.message("Preset konnte nicht gespeichert werden", "Gib einen Namen und einen gültigen Faktor ein.", "warning")
+                            LrDialogs.message(LOC "$$$/SqueezeMark/Settings/CannotSavePreset=Could not save preset", LOC "$$$/SqueezeMark/Settings/EnterPreset=Enter a name and a valid factor.", "warning")
                             return
                         end
                         custom[name] = { factor = factor, axis = props.axis }
@@ -209,7 +210,7 @@ function M.ask(exifTool, selected, active)
                     end,
                 },
                 f:push_button {
-                    title = "Eigenes Preset löschen",
+                    title = LOC "$$$/SqueezeMark/Settings/DeletePreset=Delete custom preset",
                     action = function()
                         local name = tostring(props.preset):match("^user:(.+)$")
                         if not name or not custom[name] then return end
@@ -223,31 +224,31 @@ function M.ask(exifTool, selected, active)
             f:popup_menu {
                 value = LrView.bind("mode"),
                 items = {
-                    { title = "DNG direkt bearbeiten", value = "inPlace" },
-                    { title = "DNG direkt bearbeiten und Backup behalten", value = "backup" },
-                    { title = "Entzerrte DNG-Kopie erstellen und importieren", value = "copy" },
+                    { title = LOC "$$$/SqueezeMark/Settings/InPlace=Edit DNG in place", value = "inPlace" },
+                    { title = LOC "$$$/SqueezeMark/Settings/Backup=Edit DNG in place and keep a backup", value = "backup" },
+                    { title = LOC "$$$/SqueezeMark/Settings/Copy=Create and import a desqueezed DNG copy", value = "copy" },
                 },
             },
             f:row {
                 spacing = f:control_spacing(),
-                f:static_text { title = "Vorschaubild" },
+                f:static_text { title = LOC "$$$/SqueezeMark/Settings/PreviewImage=Preview image" },
                 f:popup_menu { value = LrView.bind("photo"), items = photoItems, width_in_chars = 35 },
             },
-            f:checkbox { title = "Lightroom-Vorschau ist noch unentzerrt", value = LrView.bind("unscaledPreview") },
-            f:static_text { title = "ARW, CR3, NEF und andere Kamera-RAWs benötigen den Kopiermodus." },
+            f:checkbox { title = LOC "$$$/SqueezeMark/Settings/PreviewUnscaled=Lightroom preview is still squeezed", value = LrView.bind("unscaledPreview") },
+            f:static_text { title = LOC "$$$/SqueezeMark/Settings/RawNeedsCopy=ARW, CR3, NEF and other camera RAWs require copy mode." },
         }
         while true do
             local action = LrDialogs.presentModalDialog {
                 title = "SqueezeMark",
                 contents = contents,
                 save_frame = "SqueezeMark-Einstellungen",
-                actionVerb = "Anwenden",
-                otherVerb = "Vorher / Nachher",
+                actionVerb = LOC "$$$/SqueezeMark/Settings/Apply=Apply",
+                otherVerb = LOC "$$$/SqueezeMark/Settings/Compare=Before / After",
             }
             if action ~= "ok" and action ~= "other" then return nil end
             local factor = normalize(props.factor)
             if not factor then
-                LrDialogs.message("Ungültiger Squeeze-Faktor", "Gib eine Zahl zwischen 1 und 10 ein, zum Beispiel 1,5.", "warning")
+                LrDialogs.message(LOC "$$$/SqueezeMark/Settings/InvalidFactor=Invalid squeeze factor", LOC "$$$/SqueezeMark/Settings/EnterFactor=Enter a number between 1 and 10, such as 1.5.", "warning")
             else
                 local settings = {
                     factor = factor,
@@ -257,7 +258,7 @@ function M.ask(exifTool, selected, active)
                     unscaledPreview = props.unscaledPreview,
                 }
                 if action == "ok" then
-                    prefs.lastFactor = factor:gsub("%.", ",")
+                    prefs.lastFactor = factor
                     prefs.lastAxis = props.axis
                     prefs.lastLensBrand = props.brand
                     return settings
@@ -265,7 +266,7 @@ function M.ask(exifTool, selected, active)
                 local ok, issue = LrTasks.pcall(function()
                     Preview.show(exifTool, selected[props.photo], settings)
                 end)
-                if not ok then LrDialogs.message("Vorschau konnte nicht geladen werden", tostring(issue), "warning") end
+                if not ok then LrDialogs.message(LOC "$$$/SqueezeMark/Settings/PreviewError=Could not load preview", tostring(issue), "warning") end
             end
         end
     end)

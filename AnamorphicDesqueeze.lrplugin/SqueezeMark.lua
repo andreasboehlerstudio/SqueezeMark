@@ -54,9 +54,9 @@ local function exportDng(photo, directory)
         if success and LrFileUtils.exists(path) == "file" and (LrPathUtils.extension(path) or ""):lower() == "dng" then
             return path
         end
-        error("Der DNG-Export ist fehlgeschlagen: " .. tostring(path), 0)
+        error(LOC "$$$/SqueezeMark/SqueezeMark/ExportError=DNG export failed:" .. " " .. tostring(path), 0)
     end
-    error("Lightroom hat kein DNG für dieses Bild erzeugt.", 0)
+    error(LOC "$$$/SqueezeMark/SqueezeMark/NoExport=Lightroom did not create a DNG for this photo.", 0)
 end
 
 local function availablePath(catalog, original, label)
@@ -86,27 +86,27 @@ end
 local function editOriginal(catalog, original, staged, log, exifTool, settings)
     local stamp = sourceStamp(original, log)
     if not stamp then
-        error("Die DNG-Datei ist schreibgeschützt oder verknüpft. Wähle bei Bedarf den Kopiermodus.", 0)
+        error(LOC "$$$/SqueezeMark/SqueezeMark/ReadOnly=The DNG is write-protected or linked. Use copy mode if needed.", 0)
     end
 
     local originalArg = shellQuote(original)
     local stagedArg = shellQuote(staged)
     if LrTasks.execute("/bin/cp -p " .. originalArg .. " " .. stagedArg .. " >" .. shellQuote(log) .. " 2>&1") ~= 0 then
-        error("Das DNG konnte nicht für die Bearbeitung vorbereitet werden. " .. readText(log), 0)
+        error(LOC "$$$/SqueezeMark/SqueezeMark/StageError=Could not prepare the DNG for editing." .. " " .. readText(log), 0)
     end
     local outcome = DngMetadata.adjust(exifTool, staged, staged, log, settings.target, settings.mode == "undo")
     if outcome ~= "processed" then return outcome end
 
     if stamp ~= sourceStamp(original, log) then
-        error("Die Originaldatei wurde während des Vorgangs geändert. Starte die Aktion erneut.", 0)
+        error(LOC "$$$/SqueezeMark/SqueezeMark/OriginalChanged=The original file changed during processing. Run the action again.", 0)
     end
     if settings.mode == "backup" then
         local backup = availablePath(catalog, original, "-Vor-Desqueeze")
         local copied, issue = LrFileUtils.copy(original, backup)
-        if not copied then error("Das Backup konnte nicht gespeichert werden. " .. tostring(issue), 0) end
+        if not copied then error(LOC "$$$/SqueezeMark/SqueezeMark/BackupError=Could not save the backup." .. " " .. tostring(issue), 0) end
     end
     if stamp ~= sourceStamp(original, log) then
-        error("Die Originaldatei wurde während des Vorgangs geändert. Starte die Aktion erneut.", 0)
+        error(LOC "$$$/SqueezeMark/SqueezeMark/OriginalChanged=The original file changed during processing. Run the action again.", 0)
     end
 
     -- The temporary file is on the same volume. rename replaces the file
@@ -115,7 +115,7 @@ local function editOriginal(catalog, original, staged, log, exifTool, settings)
     local status = LrTasks.execute("/usr/bin/perl -e " .. shellQuote(rename) ..
         " -- " .. stagedArg .. " " .. originalArg .. " >" .. shellQuote(log) .. " 2>&1")
     if status ~= 0 then
-        error("Die Originaldatei konnte nicht aktualisiert werden. " .. readText(log), 0)
+        error(LOC "$$$/SqueezeMark/SqueezeMark/UpdateError=Could not update the original file." .. " " .. readText(log), 0)
     end
     return outcome
 end
@@ -125,7 +125,7 @@ local function processPhoto(catalog, photo, original, format, exifTool, settings
         local parent = settings.mode == "copy" and LrPathUtils.getStandardFilePath("temp") or LrPathUtils.parent(original)
         local work = LrPathUtils.child(parent, ".LrDesqueeze-" .. LrUUID.generateUUID())
         local made, message = LrFileUtils.createAllDirectories(work)
-        if not made then error("Temporärer Ordner konnte nicht erstellt werden. " .. tostring(message), 0) end
+        if not made then error(LOC "$$$/SqueezeMark/SqueezeMark/TempError=Could not create a temporary folder." .. " " .. tostring(message), 0) end
         context:addCleanupHandler(function() LrFileUtils.delete(work) end)
 
         local staged = LrPathUtils.child(work, LrUUID.generateUUID() .. ".dng")
@@ -140,17 +140,17 @@ local function processPhoto(catalog, photo, original, format, exifTool, settings
         local axisSuffix = settings.axis == "vertical" and "-vertikal" or ""
         local path = availablePath(catalog, original, "-Desqueeze-" .. settings.factor .. "x" .. axisSuffix)
         local moved, moveError = LrFileUtils.move(staged, path)
-        if not moved then error("Die DNG-Kopie konnte nicht gespeichert werden. " .. tostring(moveError), 0) end
+        if not moved then error(LOC "$$$/SqueezeMark/SqueezeMark/SaveCopyError=Could not save the DNG copy." .. " " .. tostring(moveError), 0) end
 
         local ok, issue = LrTasks.pcall(function()
             local added
-            local result = catalog:withWriteAccessDo("Entzerrtes DNG importieren", function()
+            local result = catalog:withWriteAccessDo(LOC "$$$/SqueezeMark/SqueezeMark/ImportAction=Import desqueezed DNG", function()
                 added = catalog:addPhoto(path)
             end, { timeout = 20 })
-            if result ~= "executed" or not added then error("Lightroom hat die Kopie nicht importiert.", 0) end
+            if result ~= "executed" or not added then error(LOC "$$$/SqueezeMark/SqueezeMark/ImportError=Lightroom did not import the copy.", 0) end
         end)
         if not ok then
-            error("Die Kopie wurde gespeichert, aber der Import schlug fehl.\n" .. path .. "\n" .. tostring(issue), 0)
+            error(LOC "$$$/SqueezeMark/SqueezeMark/CopyNotImported=The copy was saved, but import failed." .. "\n" .. path .. "\n" .. tostring(issue), 0)
         end
         return "processed"
     end)
@@ -160,25 +160,25 @@ local function runSelection(context, undo)
     local catalog = LrApplication.activeCatalog()
     local active = catalog:getTargetPhoto()
     if not active then
-        LrDialogs.message("Keine Fotos ausgewählt", "Markiere die gewünschten RAWs in der Bibliothek.", "info")
+        LrDialogs.message(LOC "$$$/SqueezeMark/SqueezeMark/NoPhotos=No photos selected", LOC "$$$/SqueezeMark/SqueezeMark/SelectRaws=Select the RAW files in the Library.", "info")
         return
     end
     local selected = catalog:getTargetPhotos()
     if not MAC_ENV then
-        LrDialogs.message("macOS erforderlich", "Diese Ausgabe des Plug-ins verwendet ExifTool für macOS.", "warning")
+        LrDialogs.message(LOC "$$$/SqueezeMark/SqueezeMark/MacRequired=macOS required", LOC "$$$/SqueezeMark/SqueezeMark/MacExplanation=This version of the plug-in uses ExifTool for macOS.", "warning")
         return
     end
     local exifTool = findExifTool()
     if not exifTool then
-        LrDialogs.message("ExifTool fehlt", "Installiere ExifTool, zum Beispiel mit brew install exiftool.", "warning")
+        LrDialogs.message(LOC "$$$/SqueezeMark/SqueezeMark/ExifToolMissing=ExifTool is missing", LOC "$$$/SqueezeMark/SqueezeMark/ExifToolInstall=Install ExifTool, for example with brew install exiftool.", "warning")
         return
     end
     local settings
     if undo then
         local confirm = LrDialogs.confirm(
-            "Vorherigen DNG-Faktor wiederherstellen?",
-            "SqueezeMark stellt den gespeicherten Faktor der ausgewählten DNGs wieder her.",
-            "Wiederherstellen", "Abbrechen")
+            LOC "$$$/SqueezeMark/SqueezeMark/UndoQuestion=Restore previous DNG factor?",
+            LOC "$$$/SqueezeMark/SqueezeMark/UndoExplanation=SqueezeMark will restore the saved factor for the selected DNGs.",
+            LOC "$$$/SqueezeMark/SqueezeMark/Restore=Restore", LOC "$$$/SqueezeMark/SqueezeMark/Cancel=Cancel")
         if confirm ~= "ok" then return end
         settings = { mode = "undo" }
     else
@@ -187,7 +187,7 @@ local function runSelection(context, undo)
     end
 
     local mode = settings.mode
-    local title = undo and "SqueezeMark – Rückgängig" or "SqueezeMark – RAWs entzerren"
+    local title = undo and LOC "$$$/SqueezeMark/SqueezeMark/UndoTitle=SqueezeMark – Undo" or LOC "$$$/SqueezeMark/SqueezeMark/RunTitle=SqueezeMark – Desqueeze RAWs"
     local progress = LrProgressScope { title = title, functionContext = context }
     progress:setCancelable(true)
     local processed, skipped, needsDng = 0, 0, 0
@@ -207,11 +207,11 @@ local function runSelection(context, undo)
         elseif format ~= "DNG" and mode ~= "copy" then
             needsDng = needsDng + 1
         else
-            local name = original and LrPathUtils.leafName(original) or "Datei ohne Pfad"
+            local name = original and LrPathUtils.leafName(original) or LOC "$$$/SqueezeMark/SqueezeMark/PathMissing=File without a path"
             progress:setCaption(name)
             local ok, outcome = LrTasks.pcall(function()
                 if not original or LrFileUtils.exists(original) ~= "file" then
-                    error("Die Originaldatei ist nicht erreichbar.", 0)
+                    error(LOC "$$$/SqueezeMark/SqueezeMark/OriginalUnavailable=The original file is unavailable.", 0)
                 end
                 return processPhoto(catalog, photo, original, format, exifTool, settings)
             end)
@@ -229,20 +229,20 @@ local function runSelection(context, undo)
     end
     progress:done()
 
-    local action = mode == "copy" and "importiert" or (undo and "wiederhergestellt" or "aktualisiert")
+    local action = mode == "copy" and LOC "$$$/SqueezeMark/SqueezeMark/Imported=imported" or (undo and LOC "$$$/SqueezeMark/SqueezeMark/Restored=restored" or LOC "$$$/SqueezeMark/SqueezeMark/Updated=updated")
     local notProcessed = skipped + needsDng + noHistory + unchanged
-    local summary = string.format("%d DNG %s · %d übersprungen · %d fehlgeschlagen", processed, action, notProcessed, #errors)
+    local summary = string.format(LOC "$$$/SqueezeMark/SqueezeMark/Summary=%d DNG %s · %d skipped · %d failed", processed, action, notProcessed, #errors)
     if needsDng > 0 then
-        summary = summary .. (undo and "\nRückgängig ist für DNG-Dateien verfügbar." or
-            string.format("\n%d Kamera-RAWs benötigen den Kopiermodus.", needsDng))
+        summary = summary .. "\n" .. (undo and LOC "$$$/SqueezeMark/SqueezeMark/UndoDngOnly=Undo is available for DNG files." or
+            string.format(LOC "$$$/SqueezeMark/SqueezeMark/CopyModeRequired=Camera RAWs requiring copy mode: %d.", needsDng))
     end
-    if noHistory > 0 then summary = summary .. string.format("\n%d DNG ohne gespeicherten Rückgängig-Schritt.", noHistory) end
-    if unchanged > 0 then summary = summary .. string.format("\n%d DNG bereits mit diesem Faktor.", unchanged) end
+    if noHistory > 0 then summary = summary .. "\n" .. string.format(LOC "$$$/SqueezeMark/SqueezeMark/NoHistory=DNGs without saved undo data: %d.", noHistory) end
+    if unchanged > 0 then summary = summary .. "\n" .. string.format(LOC "$$$/SqueezeMark/SqueezeMark/SameFactor=DNGs already using this factor: %d.", unchanged) end
     if mode ~= "copy" and processed > 0 then
-        summary = summary .. "\nFür die aktualisierte Anzeige: Bibliothek → Metadaten → Metadaten aus Datei lesen."
+        summary = summary .. "\n" .. LOC "$$$/SqueezeMark/SqueezeMark/RefreshMetadata=To refresh the image, go to Library → Metadata → Read Metadata from File."
     end
-    if canceled then summary = "Verarbeitung abgebrochen.\n" .. summary end
-    if skipped > 0 then summary = summary .. "\nÜbersprungen wurden virtuelle Kopien und Dateien außerhalb der RAW-/DNG-Formate." end
+    if canceled then summary = LOC "$$$/SqueezeMark/SqueezeMark/Canceled=Processing canceled." .. "\n" .. summary end
+    if skipped > 0 then summary = summary .. "\n" .. LOC "$$$/SqueezeMark/SqueezeMark/Skipped=Virtual copies and files other than RAW or DNG were skipped." end
     if #errors > 0 then
         LrDialogs.message(title, summary .. "\n\n" .. table.concat(errors, "\n\n"), "warning")
     else
@@ -277,8 +277,8 @@ function M.openPalette()
             onShow = function(window) palette = window end,
             contents = f:column {
                 spacing = f:control_spacing(),
-                f:push_button { title = "Auswahl entzerren …", action = function() M.run(false) end },
-                f:push_button { title = "Faktor der Auswahl wiederherstellen …", action = function() M.run(true) end },
+                f:push_button { title = LOC "$$$/SqueezeMark/SqueezeMark/PaletteApply=Desqueeze Selection…", action = function() M.run(false) end },
+                f:push_button { title = LOC "$$$/SqueezeMark/SqueezeMark/PaletteUndo=Restore Factor for Selection…", action = function() M.run(true) end },
             },
         })
     end)

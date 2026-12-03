@@ -7,6 +7,7 @@ local LrTasks = import "LrTasks"
 local LrUUID = import "LrUUID"
 local LrView = import "LrView"
 local DngMetadata = require "DngMetadata"
+local Locale = require "Locale"
 
 local M = {}
 local boxWidth, boxHeight = 330, 210
@@ -34,14 +35,14 @@ local function renderedJpeg(photo, directory)
     for _, rendition in session:renditions() do
         local ok, path = rendition:waitForRender()
         if ok and LrFileUtils.exists(path) == "file" then return path end
-        error("Lightroom konnte keine Vorschau rendern. " .. tostring(path), 0)
+        error(LOC "$$$/SqueezeMark/Preview/RenderError=Lightroom could not render a preview." .. " " .. tostring(path), 0)
     end
-    error("Lightroom hat keine Vorschau zurückgegeben.", 0)
+    error(LOC "$$$/SqueezeMark/Preview/EmptyPreview=Lightroom did not return a preview.", 0)
 end
 
 local function sips(arguments, log)
     local status = LrTasks.execute("/usr/bin/sips " .. arguments .. " >" .. DngMetadata.quote(log) .. " 2>&1")
-    if status ~= 0 then error("Vorschau konnte nicht berechnet werden. " .. DngMetadata.readText(log), 0) end
+    if status ~= 0 then error(LOC "$$$/SqueezeMark/Preview/CalculateError=Could not calculate the preview." .. " " .. DngMetadata.readText(log), 0) end
     return DngMetadata.readText(log)
 end
 
@@ -51,7 +52,7 @@ function M.renderComparison(rawJpeg, before, after, multiplier, log)
     local width = tonumber(info:match("pixelWidth:%s*(%d+)"))
     local height = tonumber(info:match("pixelHeight:%s*(%d+)"))
     if not width or not height or width < 1 or height < 1 then
-        error("Die Abmessungen der Vorschau sind nicht verfügbar.", 0)
+        error(LOC "$$$/SqueezeMark/Preview/DimensionsUnavailable=The preview dimensions are unavailable.", 0)
     end
 
     local ratio = width / height
@@ -92,7 +93,7 @@ function M.show(exifTool, photo, settings)
         local function panel(label, path, ratio)
             return f:column {
                 spacing = f:control_spacing(),
-                f:static_text { title = string.format("%s · %.2f:1", label, ratio):gsub("%.", ",") },
+                f:static_text { title = label .. " · " .. Locale.formatDecimal(string.format("%.2f", ratio)) .. ":1" },
                 f:picture { value = path, width = boxWidth, height = boxHeight },
             }
         end
@@ -102,12 +103,12 @@ function M.show(exifTool, photo, settings)
                 spacing = f:control_spacing(),
                 f:row {
                     spacing = f:control_spacing(),
-                    panel("Vorher", before, current),
-                    panel("Nachher", after, proposed),
+                    panel(LOC "$$$/SqueezeMark/Preview/Before=Before", before, current),
+                    panel(LOC "$$$/SqueezeMark/Preview/After=After", after, proposed),
                 },
-                f:static_text { title = "Geometrievorschau auf Basis der aktuellen Lightroom-Entwicklung." },
+                f:static_text { title = LOC "$$$/SqueezeMark/Preview/Explanation=Geometry preview based on the current Lightroom edits." },
             },
-            actionVerb = "Zurück zu den Einstellungen",
+            actionVerb = LOC "$$$/SqueezeMark/Preview/Back=Back to Settings",
             cancelVerb = "< exclude >",
         }
     end)

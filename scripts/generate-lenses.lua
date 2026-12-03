@@ -1,5 +1,16 @@
 -- Run from the repository root with Lua 5.1 or later.
-local lenses = dofile("AnamorphicDesqueeze.lrplugin/LensCatalog.lua")
+-- Use the English defaults that Lightroom displays outside the German locale.
+local environment = setmetatable({
+    LOC = function(zstring) return assert(zstring:match("^%$%$%$/[^=]+=(.*)$")) end,
+}, { __index = _G })
+local path = "AnamorphicDesqueeze.lrplugin/LensCatalog.lua"
+local loadCatalog
+if setfenv then
+    loadCatalog = setfenv(assert(loadfile(path)), environment)
+else
+    loadCatalog = assert(loadfile(path, "t", environment))
+end
+local lenses = loadCatalog()
 local seen, brands = {}, {}
 for _, lens in ipairs(lenses) do
     local id = lens.brand .. "/" .. lens.model
@@ -18,34 +29,32 @@ local groupCount = 0
 for _ in pairs(brands) do groupCount = groupCount + 1 end
 
 local file = assert(io.open(arg[1] or "LENSES.md", "wb"))
-file:write("# Anamorphotische Objektive und Vorsätze\n\n")
-file:write(string.format("SqueezeMark enthält %d belegte Presets in %d Auswahlgruppen. Stand der Recherche ist der 3. Dezember 2026.\n\n", #lenses, groupCount))
+file:write("# Anamorphic lenses and adapters\n\n")
+file:write(string.format("SqueezeMark includes %d sourced presets in %d selection groups. Research current as of December 3, 2026.\n\n", #lenses, groupCount))
 file:write([[
-Die Recherche umfasst für RAW-Fotos relevante Cine- und Foto-Objektive,
-ausgewählte historische Aufnahmeoptiken und Smartphone-Vorsätze. Die Tabelle
-bündelt Brennweiten, Anschlüsse und Flare-Varianten, wenn der veröffentlichte
-Squeeze-Faktor gleich ist. Sie erhebt keinen Anspruch auf eine weltweite
-Vollerfassung aller Sonderanfertigungen und Rehousings. Für nicht gelistete
-Optiken kannst du den Faktor manuell einstellen und als eigenes Preset speichern.
+The catalog covers cinema and still photography lenses, selected vintage
+taking lenses and phone adapters. It groups focal lengths, mounts and flare
+variants that share a published squeeze factor. Coverage of custom builds and
+rehousings varies. For unlisted optics, enter the factor manually and save it
+as a custom preset.
 
-Die Werte sind nominelle Bildfaktoren aus Produktdaten, Herstellerunterlagen
-oder der technischen ARRI-Referenz für historische Optiken. Die tatsächlich
-passende Korrektur kann bei einzelnen Objektiven mit der Fokusdistanz variieren.
-Vergleiche bei Bedarf runde Motive in der Vorher/Nachher-Ansicht.
-Die Korrekturachse bezieht sich auf den Sensor und bleibt manuell wählbar.
+The values are nominal image squeeze factors from product data, manufacturer
+documentation or ARRI's technical reference for historic lenses. For some
+lenses, the ideal correction varies with the focus distance. You can use the
+Before / After preview to compare round objects. The correction axis refers
+to the camera sensor and can be set manually.
 
-Bei einem Frontvorsatz gilt der eingetragene Faktor für ein sphärisches
-Grundobjektiv, sofern der Eintrag keine konkrete Kombination nennt. Bei
-gestapelten Anamorphoten müssen die Faktoren entlang derselben Achse kombiniert
-werden. Bei Smartphone-Aufsätzen kann die Aufnahme-App die Korrektur bereits
-angewendet haben. Ein 1,0×-Preset bewirkt keine geometrische Streckung.
+A front adapter's factor assumes a spherical taking lens unless the entry
+specifies a particular combination. Multiply the factors when stacking
+anamorphic optics along the same axis. Some phone camera apps apply the
+correction during capture. A 1.0× preset leaves the geometry as captured.
 
-| Marke oder Gruppe | Modell / Serie | Squeeze | Typ | Details und Beleg |
+| Brand or group | Model or series | Squeeze | Type | Details and reference |
 | --- | --- | ---: | --- | --- |
 ]])
 for _, lens in ipairs(lenses) do
-    local factor = lens.factor == "1" and "1,0" or lens.factor:gsub("%.", ",")
-    file:write(string.format("| %s | %s | %s× | %s | %s · [Quelle](%s) |\n",
-        lens.brand, lens.model, factor, lens.type, lens.details, lens.source))
+    local factor = lens.factor == "1" and "1.0" or lens.factor
+    file:write(string.format("| %s | %s | %s× | %s | %s · [Source](%s) |\n",
+        lens.brandLabel, lens.model, factor, lens.type, lens.details, lens.source))
 end
 file:close()
