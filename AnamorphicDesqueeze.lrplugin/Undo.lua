@@ -1,0 +1,1 @@
+require("SqueezeMark").run(true)
