@@ -118,7 +118,7 @@ function M.ask(exifTool, selected, active)
 
         local function refreshSketch()
             local factor = normalize(props.factor)
-            local path = factor and LrPathUtils.child(_PLUGIN.path, "Sketches/" .. factor .. "-" .. props.axis .. ".png")
+            local path = factor and LrPathUtils.child(LrPathUtils.child(_PLUGIN.path, "Sketches"), factor .. "-" .. props.axis .. ".png")
             props.sketch = path and LrFileUtils.exists(path) == "file" and path or nil
         end
         refreshSketch()
@@ -155,7 +155,7 @@ function M.ask(exifTool, selected, active)
             bind_to_object = props,
             spacing = f:control_spacing(),
             f:picture {
-                value = LrPathUtils.child(_PLUGIN.path, "Brand/banner.jpg"),
+                value = LrPathUtils.child(LrPathUtils.child(_PLUGIN.path, "Brand"), "banner.jpg"),
                 width = 620,
                 height = 88,
                 fill_horizontal = 1,

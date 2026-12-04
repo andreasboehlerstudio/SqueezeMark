@@ -11,26 +11,11 @@ local LrView = import "LrView"
 
 local DngMetadata = require "DngMetadata"
 local Settings = require "Settings"
-local shellQuote = DngMetadata.quote
-local readText = DngMetadata.readText
+local Platform = require "Platform"
 
 local M = {}
 local running = false
 local palette = nil
-
-local function findExifTool()
-    for _, path in ipairs({
-        "/usr/local/bin/exiftool",
-        "/opt/homebrew/bin/exiftool",
-        "/opt/local/bin/exiftool",
-        "/usr/bin/exiftool",
-    }) do
-        if LrFileUtils.exists(path) == "file" and
-            LrTasks.execute(shellQuote(path) .. " -ver >/dev/null 2>&1") == 0 then
-            return path
-        end
-    end
-end
 
 local function exportDng(photo, directory)
     local session = LrExportSession {
@@ -72,32 +57,19 @@ local function availablePath(catalog, original, label)
     return path
 end
 
-local function sourceStamp(path, log)
-    local quoted = shellQuote(path)
-    local command = "/bin/test ! -L " .. quoted .. " && /bin/test -w " .. quoted ..
-        " && /usr/bin/stat -f '%l:%d:%i:%z:%m:%c:%p' " .. quoted ..
-        " >" .. shellQuote(log) .. " 2>&1"
-    if LrTasks.execute(command) ~= 0 then return nil end
-    local stamp = readText(log)
-    if not stamp:match("^1:") then return nil end
-    return stamp
-end
-
 local function editOriginal(catalog, original, staged, log, exifTool, settings)
-    local stamp = sourceStamp(original, log)
+    local stamp = Platform.sourceStamp(original, log)
     if not stamp then
         error(LOC "$$$/SqueezeMark/SqueezeMark/ReadOnly=The DNG is write-protected or linked. Use copy mode if needed.", 0)
     end
 
-    local originalArg = shellQuote(original)
-    local stagedArg = shellQuote(staged)
-    if LrTasks.execute("/bin/cp -p " .. originalArg .. " " .. stagedArg .. " >" .. shellQuote(log) .. " 2>&1") ~= 0 then
-        error(LOC "$$$/SqueezeMark/SqueezeMark/StageError=Could not prepare the DNG for editing." .. " " .. readText(log), 0)
+    if Platform.stageOriginal(original, staged, log) ~= 0 then
+        error(LOC "$$$/SqueezeMark/SqueezeMark/StageError=Could not prepare the DNG for editing." .. " " .. Platform.readText(log), 0)
     end
     local outcome = DngMetadata.adjust(exifTool, staged, staged, log, settings.target, settings.mode == "undo")
     if outcome ~= "processed" then return outcome end
 
-    if stamp ~= sourceStamp(original, log) then
+    if stamp ~= Platform.sourceStamp(original, log) then
         error(LOC "$$$/SqueezeMark/SqueezeMark/OriginalChanged=The original file changed during processing. Run the action again.", 0)
     end
     if settings.mode == "backup" then
@@ -105,17 +77,13 @@ local function editOriginal(catalog, original, staged, log, exifTool, settings)
         local copied, issue = LrFileUtils.copy(original, backup)
         if not copied then error(LOC "$$$/SqueezeMark/SqueezeMark/BackupError=Could not save the backup." .. " " .. tostring(issue), 0) end
     end
-    if stamp ~= sourceStamp(original, log) then
+    if stamp ~= Platform.sourceStamp(original, log) then
         error(LOC "$$$/SqueezeMark/SqueezeMark/OriginalChanged=The original file changed during processing. Run the action again.", 0)
     end
 
-    -- The temporary file is on the same volume. rename replaces the file
-    -- atomically and leaves the Lightroom catalog path in place.
-    local rename = "rename($ARGV[0], $ARGV[1]) or die qq(rename: $!);"
-    local status = LrTasks.execute("/usr/bin/perl -e " .. shellQuote(rename) ..
-        " -- " .. stagedArg .. " " .. originalArg .. " >" .. shellQuote(log) .. " 2>&1")
+    local status = Platform.replaceOriginal(staged, original, stamp, log)
     if status ~= 0 then
-        error(LOC "$$$/SqueezeMark/SqueezeMark/UpdateError=Could not update the original file." .. " " .. readText(log), 0)
+        error(LOC "$$$/SqueezeMark/SqueezeMark/UpdateError=Could not update the original file." .. " " .. Platform.readText(log), 0)
     end
     return outcome
 end
@@ -164,13 +132,18 @@ local function runSelection(context, undo)
         return
     end
     local selected = catalog:getTargetPhotos()
-    if not MAC_ENV then
-        LrDialogs.message(LOC "$$$/SqueezeMark/SqueezeMark/MacRequired=macOS required", LOC "$$$/SqueezeMark/SqueezeMark/MacExplanation=This version of the plug-in uses ExifTool for macOS.", "warning")
+    if not MAC_ENV and not WIN_ENV then
+        LrDialogs.message(LOC "$$$/SqueezeMark/SqueezeMark/PlatformRequired=macOS or Windows required", LOC "$$$/SqueezeMark/SqueezeMark/PlatformExplanation=Use the plug-in in Lightroom Classic on macOS or Windows.", "warning")
         return
     end
-    local exifTool = findExifTool()
+    local exifLog
+    if WIN_ENV then
+        exifLog = LrPathUtils.child(LrPathUtils.getStandardFilePath("temp"), "SqueezeMark-" .. LrUUID.generateUUID() .. ".log")
+        context:addCleanupHandler(function() LrFileUtils.delete(exifLog) end)
+    end
+    local exifTool = Platform.findExifTool(exifLog)
     if not exifTool then
-        LrDialogs.message(LOC "$$$/SqueezeMark/SqueezeMark/ExifToolMissing=ExifTool is missing", LOC "$$$/SqueezeMark/SqueezeMark/ExifToolInstall=Install ExifTool, for example with brew install exiftool.", "warning")
+        LrDialogs.message(LOC "$$$/SqueezeMark/SqueezeMark/ExifToolMissing=ExifTool is missing", LOC "$$$/SqueezeMark/SqueezeMark/ExifToolInstall=Install ExifTool using the instructions in the SqueezeMark guide.", "warning")
         return
     end
     local settings

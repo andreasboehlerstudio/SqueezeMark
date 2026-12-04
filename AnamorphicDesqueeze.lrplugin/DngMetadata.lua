@@ -1,25 +1,7 @@
 local LrFileUtils = import "LrFileUtils"
-local LrPathUtils = import "LrPathUtils"
-local LrTasks = import "LrTasks"
+local Platform = require "Platform"
 
 local M = {}
-
-function M.quote(value)
-    return "'" .. value:gsub("'", "'\\''") .. "'"
-end
-
-function M.readText(path)
-    local file = io.open(path, "rb")
-    if not file then return "" end
-    local text = file:read("*a")
-    file:close()
-    return text:match("^%s*(.-)%s*$")
-end
-
-local function command(exifTool)
-    local config = LrPathUtils.child(_PLUGIN.path, "SqueezeMark.config")
-    return M.quote(exifTool) .. " -config " .. M.quote(config)
-end
 
 local function rationalPair(value)
     if not value then return nil end
@@ -56,10 +38,11 @@ function M.target(factor, axis)
 end
 
 function M.read(exifTool, path, log)
-    local status = LrTasks.execute(command(exifTool) ..
-        " -v2 -n -s -FileType -EXIF:Orientation -DefaultScale -XMP-squeezemark:PreviousScale -XMP-squeezemark:AppliedScale " ..
-        M.quote(path) .. " >" .. M.quote(log) .. " 2>/dev/null")
-    local text = M.readText(log)
+    local status = Platform.exifTool(exifTool, {
+        "-v2", "-n", "-s", "-FileType", "-EXIF:Orientation", "-DefaultScale",
+        "-XMP-squeezemark:PreviousScale", "-XMP-squeezemark:AppliedScale", path,
+    }, log, false)
+    local text = Platform.readText(log)
     if status ~= 0 or text:match("\nFileType[ \t]*:[ \t]*([^\r\n]+)") ~= "DNG" then
         error(LOC "$$$/SqueezeMark/DngMetadata/ReadError=ExifTool could not reliably read the DNG.", 0)
     end
@@ -102,18 +85,26 @@ function M.adjust(exifTool, source, output, log, target, undo)
     end
 
     local scaleArg = target == "absent" and "" or target
-    local destination = source == output and " -overwrite_original_in_place" or " -o " .. M.quote(output)
-    local args = M.quote("-DefaultScale=" .. scaleArg) .. " " ..
-        M.quote("-XMP-squeezemark:PreviousScale=" .. (previous or "")) .. " " ..
-        M.quote("-XMP-squeezemark:AppliedScale=" .. (applied or "")) .. destination ..
-        " " .. M.quote(source) .. " >" .. M.quote(log) .. " 2>&1"
-    local status = LrTasks.execute(command(exifTool) .. " " .. args)
+    local args = {
+        "-DefaultScale=" .. scaleArg,
+        "-XMP-squeezemark:PreviousScale=" .. (previous or ""),
+        "-XMP-squeezemark:AppliedScale=" .. (applied or ""),
+    }
+    if source == output then
+        args[#args + 1] = "-overwrite_original_in_place"
+    else
+        args[#args + 1] = "-o"
+        args[#args + 1] = output
+    end
+    args[#args + 1] = source
+    local status = Platform.exifTool(exifTool, args, log, true)
     if status ~= 0 and (source == output or not LrFileUtils.exists(output)) and
-        M.readText(log):find("Maker notes could not be parsed", 1, true) then
-        status = LrTasks.execute(command(exifTool) .. " -m " .. args)
+        Platform.readText(log):find("Maker notes could not be parsed", 1, true) then
+        table.insert(args, 1, "-m")
+        status = Platform.exifTool(exifTool, args, log, true)
     end
     if status ~= 0 or LrFileUtils.exists(output) ~= "file" then
-        error(LOC "$$$/SqueezeMark/DngMetadata/WriteError=ExifTool could not write the DNG." .. " " .. M.readText(log), 0)
+        error(LOC "$$$/SqueezeMark/DngMetadata/WriteError=ExifTool could not write the DNG." .. " " .. Platform.readText(log), 0)
     end
 
     local written = M.read(exifTool, output, log)

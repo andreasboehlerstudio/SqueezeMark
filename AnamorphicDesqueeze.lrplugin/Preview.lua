@@ -3,11 +3,11 @@ local LrExportSession = import "LrExportSession"
 local LrFileUtils = import "LrFileUtils"
 local LrFunctionContext = import "LrFunctionContext"
 local LrPathUtils = import "LrPathUtils"
-local LrTasks = import "LrTasks"
 local LrUUID = import "LrUUID"
 local LrView = import "LrView"
 local DngMetadata = require "DngMetadata"
 local Locale = require "Locale"
+local Platform = require "Platform"
 
 local M = {}
 local boxWidth, boxHeight = 330, 210
@@ -43,15 +43,13 @@ local function renderedJpeg(photo, directory)
     error(LOC "$$$/SqueezeMark/Preview/EmptyPreview=Lightroom did not return a preview.", 0)
 end
 
-local function sips(arguments, log)
-    local status = LrTasks.execute("/usr/bin/sips " .. arguments .. " >" .. DngMetadata.quote(log) .. " 2>&1")
-    if status ~= 0 then error(LOC "$$$/SqueezeMark/Preview/CalculateError=Could not calculate the preview." .. " " .. DngMetadata.readText(log), 0) end
-    return DngMetadata.readText(log)
+local function checkPreview(status, log)
+    if status ~= 0 then error(LOC "$$$/SqueezeMark/Preview/CalculateError=Could not calculate the preview." .. " " .. Platform.readText(log), 0) end
 end
 
 function M.renderComparison(rawJpeg, before, after, multiplier, log)
-    local quote = DngMetadata.quote
-    local info = sips("-g pixelWidth -g pixelHeight " .. quote(rawJpeg), log)
+    checkPreview(Platform.imageSize(rawJpeg, log), log)
+    local info = Platform.readText(log)
     local width = tonumber(info:match("pixelWidth:%s*(%d+)"))
     local height = tonumber(info:match("pixelHeight:%s*(%d+)"))
     if not width or not height or width < 1 or height < 1 then
@@ -63,8 +61,7 @@ function M.renderComparison(rawJpeg, before, after, multiplier, log)
         local path, aspect = layout[1], layout[2]
         local w = math.max(1, math.min(boxWidth, math.floor(boxHeight * aspect + 0.5)))
         local h = math.max(1, math.min(boxHeight, math.floor(boxWidth / aspect + 0.5)))
-        sips(string.format("-z %d %d %s --out %s", h, w, quote(rawJpeg), quote(path)), log)
-        sips(string.format("-p %d %d --padColor 242424 %s", boxHeight, boxWidth, quote(path)), log)
+        checkPreview(Platform.renderPreview(rawJpeg, path, w, h, boxWidth, boxHeight, log), log)
     end
     return ratio, ratio * multiplier
 end

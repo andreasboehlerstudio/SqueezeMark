@@ -33,7 +33,9 @@ function M.show()
                     title = LOC "$$$/SqueezeMark/About/Manual=Open Guide",
                     action = function()
                         local path = LrPathUtils.child(_PLUGIN.path, LOC "$$$/SqueezeMark/About/GuideFile=README.txt")
-                        LrShell.openFilesInApp({ path }, "/System/Applications/TextEdit.app")
+                        local editor = WIN_ENV and LrPathUtils.child(os.getenv("SystemRoot") or "C:\\Windows", "notepad.exe") or
+                            "/System/Applications/TextEdit.app"
+                        LrShell.openFilesInApp({ path }, editor)
                     end,
                 },
                 webButton(f, LOC "$$$/SqueezeMark/About/Catalog=Lens Catalog", "https://github.com/andreasboehlerstudio/SqueezeMark/blob/main/LENSES.md"),

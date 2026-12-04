@@ -1,0 +1,33 @@
+name: Windows plug-in check
+
+on:
+  push:
+    paths:
+      - AnamorphicDesqueeze.lrplugin/**
+      - scripts/test-windows.py
+      - .github/workflows/windows.yml
+  pull_request:
+    paths:
+      - AnamorphicDesqueeze.lrplugin/**
+      - scripts/test-windows.py
+      - .github/workflows/windows.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install test dependencies
+        shell: pwsh
+        run: |
+          choco install exiftool --version=13.59.0 --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          py -3.12 -m pip install lupa==2.6 Pillow==12.0.0
+      - name: Exercise Windows plug-in operations
+        shell: pwsh
+        run: py -3.12 scripts/test-windows.py

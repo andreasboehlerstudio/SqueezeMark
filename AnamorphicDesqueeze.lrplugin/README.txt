@@ -1,4 +1,5 @@
-SqueezeMark 2.2.1 for Lightroom Classic on macOS
+SqueezeMark 2.3.0 for Lightroom Classic on macOS and Windows
+Windows preview build
 
 Installation and updates
 1. Unzip AnamorphicDesqueeze.lrplugin and move it to a permanent folder.
@@ -6,9 +7,15 @@ Installation and updates
    the plug-in folder. For updates, replace your existing plug-in folder.
    Restart Lightroom Classic so it can load the translation dictionary.
    Keep the entire plug-in folder together.
-3. Install ExifTool with brew install exiftool or from https://exiftool.org/
+3. Install ExifTool from https://exiftool.org/
+   macOS: run brew install exiftool or use the official macOS package.
    SqueezeMark checks /usr/local/bin, /opt/homebrew/bin, /opt/local/bin
-   and /usr/bin for ExifTool.
+   and /usr/bin.
+   Windows: download and unzip the Windows ExifTool package. Rename
+   exiftool(-k).exe to exiftool.exe, and place the executable together with
+   its exiftool_files folder in an ExifTool subfolder of
+   AnamorphicDesqueeze.lrplugin. An existing exiftool.exe on PATH also
+   works. SqueezeMark uses the Windows PowerShell that ships with Windows.
 
 Language
 SqueezeMark follows the Lightroom Classic language setting. Its interface
