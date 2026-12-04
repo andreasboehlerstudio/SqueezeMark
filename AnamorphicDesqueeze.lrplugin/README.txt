@@ -1,5 +1,4 @@
 SqueezeMark 2.3.0 for Lightroom Classic on macOS and Windows
-Windows preview build
 
 Installation and updates
 1. Unzip AnamorphicDesqueeze.lrplugin and move it to a permanent folder.

@@ -2,7 +2,7 @@
 
 # SqueezeMark
 
-Desqueeze anamorphic RAW photos in **Lightroom Classic on macOS**. Edit an existing DNG in place, or convert a Sony ARW or another supported camera RAW to DNG, desqueeze it and import the result in one pass.
+Desqueeze anamorphic RAW photos in **Lightroom Classic on Windows and macOS**. Edit an existing DNG in place, or convert a Sony ARW or another supported camera RAW to DNG, desqueeze it and import the result in one pass.
 
 [Visit the SqueezeMark website](https://andreasboehlerstudio.github.io/SqueezeMark/)
 
@@ -10,9 +10,13 @@ Desqueeze anamorphic RAW photos in **Lightroom Classic on macOS**. Edit an exist
 
 ## Installation
 
-1. [Download SqueezeMark 2.2.1](SqueezeMark-2.2.1.zip) and unzip it.
-2. Install ExifTool. On a Mac with Homebrew, run `brew install exiftool`. [ExifTool](https://exiftool.org/)
+1. [Download SqueezeMark 2.3.0](SqueezeMark-2.3.0.zip) and unzip it.
+2. Install [ExifTool](https://exiftool.org/install.html).
+   - **Windows** — Extract the Windows ZIP, rename `exiftool(-k).exe` to `exiftool.exe`, and place it and `exiftool_files` together in an `ExifTool` folder inside `AnamorphicDesqueeze.lrplugin`. An existing `exiftool.exe` on PATH also works. The plug-in uses Windows PowerShell.
+   - **macOS** — Run `brew install exiftool` or use the official macOS package.
 3. Move `AnamorphicDesqueeze.lrplugin` to a permanent folder. In Lightroom Classic choose **File → Plug-in Manager → Add** and select that folder. To update an existing installation, replace its plug-in folder and restart Lightroom Classic so it loads the translations.
+
+The Windows smoke test covers ExifTool, editing and undo, output copies, and JPEG preview rendering. Testing in Lightroom Classic on Windows is still pending.
 
 SqueezeMark follows the Lightroom Classic language setting. Its interface and bundled guide are in German for German Lightroom and English otherwise.
 
