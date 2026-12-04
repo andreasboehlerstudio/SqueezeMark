@@ -39,14 +39,17 @@ end
 
 function M.read(exifTool, path, log)
     local status = Platform.exifTool(exifTool, {
-        "-v2", "-n", "-s", "-FileType", "-EXIF:Orientation", "-DefaultScale",
+        "-v2", "-n", "-s", "-G1", "-a", "-FileType", "-EXIF:Orientation",
+        "-DefaultScale", "-PhotometricInterpretation",
         "-XMP-squeezemark:PreviousScale", "-XMP-squeezemark:AppliedScale", path,
     }, log, false)
     local text = Platform.readText(log)
-    if status ~= 0 or text:match("\nFileType[ \t]*:[ \t]*([^\r\n]+)") ~= "DNG" then
+    if status ~= 0 or text:match("\n%[File%][ \t]+FileType[ \t]*:[ \t]*([^\r\n]+)") ~= "DNG" then
         error(LOC "$$$/SqueezeMark/DngMetadata/ReadError=ExifTool could not reliably read the DNG.", 0)
     end
     local scale = "absent"
+    local scaleGroups, seenGroups = {}, {}
+    local rawGroup
     for line in text:gmatch("[^\n]+") do
         if line:match("%) DefaultScale =") then
             local value = line:match("%((%d+/%d+ %d+/%d+)%)%s*$")
@@ -55,12 +58,23 @@ function M.read(exifTool, path, log)
             end
             scale = value
         end
+        local group, tag, rawValue = line:match("^%[([%w]+)%][ \t]+([%w]+)[ \t]*:[ \t]*(.-)%s*$")
+        if group and (group:match("^IFD%d+$") or group:match("^SubIFD%d*$")) then
+            if tag == "DefaultScale" and not seenGroups[group] then
+                scaleGroups[#scaleGroups + 1] = group
+                seenGroups[group] = true
+            elseif tag == "PhotometricInterpretation" and (rawValue == "32803" or rawValue == "34892") then
+                rawGroup = rawGroup or group
+            end
+        end
     end
+    if #scaleGroups == 0 then scaleGroups[1] = rawGroup or "SubIFD" end
     return {
         scale = scale,
-        previous = text:match("\nPreviousScale[ \t]*:[ \t]*([^\r\n]+)"),
-        applied = text:match("\nAppliedScale[ \t]*:[ \t]*([^\r\n]+)"),
-        orientation = tonumber(text:match("\nOrientation%s*:%s*(%d+)")),
+        scaleGroups = scaleGroups,
+        previous = text:match("\n%[XMP%-squeezemark%][ \t]+PreviousScale[ \t]*:[ \t]*([^\r\n]+)"),
+        applied = text:match("\n%[XMP%-squeezemark%][ \t]+AppliedScale[ \t]*:[ \t]*([^\r\n]+)"),
+        orientation = tonumber(text:match("\n%[IFD0%][ \t]+Orientation[ \t]*:[ \t]*(%d+)")),
     }
 end
 
@@ -86,10 +100,12 @@ function M.adjust(exifTool, source, output, log, target, undo)
 
     local scaleArg = target == "absent" and "" or target
     local args = {
-        "-DefaultScale=" .. scaleArg,
         "-XMP-squeezemark:PreviousScale=" .. (previous or ""),
         "-XMP-squeezemark:AppliedScale=" .. (applied or ""),
     }
+    for _, group in ipairs(old.scaleGroups) do
+        args[#args + 1] = "-" .. group .. ":DefaultScale=" .. scaleArg
+    end
     if source == output then
         args[#args + 1] = "-overwrite_original_in_place"
     else
