@@ -4,6 +4,8 @@
 
 Desqueeze anamorphic RAW photos in **Lightroom Classic on macOS**. Edit an existing DNG in place, or convert a Sony ARW or another supported camera RAW to DNG, desqueeze it and import the result in one pass.
 
+[Visit the SqueezeMark website](https://andreasboehlerstudio.github.io/SqueezeMark/)
+
 [![Donate · GitHub Sponsors](https://img.shields.io/badge/Donate-GitHub%20Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/andreasboehlerstudio)
 
 ## Installation

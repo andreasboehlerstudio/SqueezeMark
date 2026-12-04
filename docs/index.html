@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101416">
+  <meta name="description" content="Desqueeze anamorphic RAW photos in Lightroom Classic. Preview the correction, edit DNGs in place or convert camera RAWs in one pass.">
+  <meta property="og:title" content="SqueezeMark for Lightroom Classic">
+  <meta property="og:description" content="Preview and correct anamorphic RAW photos directly in Lightroom Classic.">
+  <meta property="og:image" content="https://andreasboehlerstudio.github.io/SqueezeMark/assets/squeezemark-teaser.jpg">
+  <link rel="canonical" href="https://andreasboehlerstudio.github.io/SqueezeMark/">
+  <title>SqueezeMark — Anamorphic RAW desqueeze</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="#main"><img src="assets/mark.svg" width="32" height="32" alt="">SqueezeMark</a>
+      <nav aria-label="Page sections"><a href="#demo">Demo</a><a href="#workflow">Workflow</a><a href="#install">Install</a><a href="#faq">FAQ</a></nav>
+      <a class="button donate" href="https://github.com/sponsors/andreasboehlerstudio"><span aria-hidden="true">♡</span> Donate</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="headline">
+      <p class="eyebrow"><span></span> Lightroom Classic plug-in</p>
+      <h1 id="headline">Anamorphic RAW.<br><em>In the right proportions.</em></h1>
+      <p class="lede">Desqueeze your photos inside Lightroom Classic. Pick a lens preset or enter your own factor, preview the geometry, and apply it to a DNG.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/andreasboehlerstudio/SqueezeMark/raw/refs/heads/main/SqueezeMark-2.2.1.zip">Download for macOS</a>
+        <a class="button secondary" href="https://github.com/andreasboehlerstudio/SqueezeMark">View on GitHub</a>
+      </div>
+      <p class="platform">macOS 2.2.1 <span>·</span> <a href="#windows">Windows preview</a> <span>·</span> Requires ExifTool</p>
+    </section>
+    <section class="wrap demo" id="demo" aria-label="Interactive desqueeze demo">
+      <div class="demo-toolbar"><div><span class="indicator"></span> Squeeze preview</div><span class="demo-note">Interactive illustration</span></div>
+      <div class="frames">
+        <figure><div class="stage"><div class="photo squeezed"><img src="assets/squeezemark-teaser.jpg" alt="Mountain road with horizontally squeezed proportions"></div></div><figcaption><span>Before</span><span>1.60:1</span></figcaption></figure>
+        <figure><div class="stage"><div class="photo corrected"><img src="assets/squeezemark-teaser.jpg" alt="The same mountain road after horizontal desqueeze"></div></div><figcaption><span>After</span><output id="aspect" for="factor">2.40:1</output></figcaption></figure>
+      </div>
+      <div class="controls">
+        <label for="factor">Squeeze factor <output id="selected-factor" for="factor">1.50×</output></label>
+        <input id="factor" type="range" min="1" max="2" step="0.01" value="1.50">
+        <div class="quick" aria-label="Example factors">
+          <button type="button" data-factor="1.33" aria-pressed="false">1.33×</button>
+          <button type="button" data-factor="1.5" aria-pressed="true">1.50×</button>
+          <button type="button" data-factor="2" aria-pressed="false">2.00×</button>
+        </div>
+      </div>
+    </section>
+    <section class="wrap workflow" id="workflow">
+      <p class="eyebrow">Workflow</p>
+      <h2>One plug-in. Two ways to work.</h2>
+      <div class="cards">
+        <article><span class="tag">Existing DNG</span><h3>Edit the file in place</h3><p>Apply your correction to the selected DNG. The catalog entry and file path stay the same. Keep a backup if you choose, or restore the previous factor using Undo.</p></article>
+        <article><span class="tag">Camera RAW</span><h3>Convert and import in one pass</h3><p>Select files such as Sony ARW, Canon CR3 or Nikon NEF. SqueezeMark exports a DNG, writes the correction and imports it into Lightroom. The camera RAW stays untouched.</p></article>
+      </div>
+    </section>
+    <section class="wrap product" aria-labelledby="presets">
+      <div class="product-copy"><p class="eyebrow">Lens presets</p><h2 id="presets">Find the factor for your glass.</h2><p>Choose from 114 sourced presets, including Laowa Nanomorph, SIRUI and Atlas. Adjust the factor and sensor axis for your setup, then save them as a custom preset.</p><a class="button secondary" href="https://github.com/andreasboehlerstudio/SqueezeMark/blob/main/LENSES.md">Browse the lens catalog</a></div>
+      <figure><img src="assets/lightroom-preview.jpg" alt="The actual SqueezeMark plug-in's before and after preview in Lightroom Classic" loading="lazy"><figcaption>Lightroom Classic preview · German interface</figcaption></figure>
+    </section>
+    <section class="wrap install" id="install">
+      <div><p class="eyebrow">Install</p><h2>Get SqueezeMark.</h2><p>For Adobe Lightroom Classic on macOS and Windows.</p><a class="button primary" href="https://github.com/andreasboehlerstudio/SqueezeMark/raw/refs/heads/main/SqueezeMark-2.2.1.zip">Download macOS ZIP</a></div>
+      <ol>
+        <li>Install <a href="https://exiftool.org/">ExifTool</a>. With Homebrew, run <code>brew install exiftool</code>.</li>
+        <li>Unzip the download. In Lightroom Classic choose <strong>File → Plug-in Manager → Add</strong> and select the plug-in folder.</li>
+        <li>Select your photos in Library, then choose <strong>Plug-in Extras → Open SqueezeMark…</strong>.</li>
+      </ol>
+    </section>
+    <section class="wrap windows" id="windows">
+      <div>
+        <p class="eyebrow">Windows preview</p>
+        <h2>Try SqueezeMark on Windows.</h2>
+        <p>This 2.3.0 prerelease includes a Windows version. The ExifTool bridge has been tested. Testing in Lightroom Classic on Windows is still pending.</p>
+        <a class="button secondary" href="SqueezeMark-2.3.0-beta.zip" download>Download the Windows preview</a>
+      </div>
+      <ol>
+        <li>Extract the plug-in ZIP and the <a href="https://exiftool.org/install.html">ExifTool ZIP for Windows</a>.</li>
+        <li>Rename <code>exiftool(-k).exe</code> to <code>exiftool.exe</code>. Place it and <code>exiftool_files</code> together in an <code>ExifTool</code> subfolder inside the plug-in folder.</li>
+        <li>Add that plug-in folder using <strong>File → Plug-in Manager → Add</strong> in Lightroom Classic.</li>
+      </ol>
+    </section>
+    <section class="wrap faq" id="faq">
+      <div><p class="eyebrow">FAQ</p><h2>Good to know.</h2></div>
+      <div>
+        <details><summary>Which systems run Lightroom Classic?</summary><p>Adobe supports Lightroom Classic on macOS and Windows. See the <a href="https://www.adobe.com/products/photoshoplightroom/productinfo/systemreqs/">system requirements</a> for your Lightroom version.</p></details>
+        <details><summary>What does desqueeze mean?</summary><p>An anamorphic lens records a compressed image along one axis. Desqueezing restores the proportions by applying the lens's squeeze factor along that axis.</p></details>
+        <details><summary>Do I need a new copy of my RAW?</summary><p>An existing DNG can be edited in place, with an optional backup. Proprietary camera RAWs such as ARW, CR3 and NEF use a new DNG so the source file stays untouched.</p></details>
+        <details><summary>What if my photo is in portrait orientation?</summary><p>Choose the axis on the sensor at capture. A standard anamorphic lens rotated with the camera stays horizontal on the sensor. The preview accounts for Lightroom's rotation.</p></details>
+        <details><summary>Why does my existing DNG still look squeezed?</summary><p>After editing the DNG in place, choose <strong>Metadata → Read Metadata from File</strong> in Lightroom Classic to refresh the image geometry.</p></details>
+        <details><summary>Will other RAW editors show the correction?</summary><p>Editors that honor the DNG <code>DefaultScale</code> tag can display the corrected geometry. Support depends on the application.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer"><a class="brand" href="#main"><img src="assets/mark.svg" width="28" height="28" alt="">SqueezeMark</a><span>Andreas Böhler Studio</span><a href="https://github.com/andreasboehlerstudio/SqueezeMark">GitHub</a><a href="https://github.com/sponsors/andreasboehlerstudio">Donate</a></footer>
+</body>
+</html>
